@@ -10,6 +10,20 @@ A lightweight Python utility that automatically organizes files by type.
 - Never overwrites: duplicates become `name (1).ext`
 - Zero dependencies: only `pathlib`, `shutil`, `argparse`
 
+## Screenshots
+### Web preview
+![Web demo](screenshots/web-demo.png)
+
+### Preview mode (nothing moves)
+![Preview](screenshots/preview.png)
+
+### After `--apply`
+![Result](screenshots/result.png)
+![Folders](screenshots/folders.png)
+
+### Tests
+![Tests](screenshots/tests.png)
+
 ## Usage
 ```bash
 python organizer.py ~/Downloads            # preview
