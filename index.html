@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart File Organizer – Preview</title>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --line:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:900px; margin:0 auto; padding:32px 16px 64px; }
+  h1 { margin:0 0 6px; font-size:1.8rem; }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  .drop { display:block; border:2px dashed var(--line); border-radius:16px; padding:36px 16px; text-align:center; background:linear-gradient(180deg,#161b22,#0f141b); cursor:pointer; transition:.15s; }
+  .drop:hover, .drop.over { border-color:var(--accent); box-shadow:0 0 0 4px rgba(88,166,255,.12); }
+  .drop .big { font-size:2.4rem; line-height:1; }
+  .drop .t { margin:10px 0 16px; font-size:1.05rem; }
+  .btn { display:inline-block; padding:11px 20px; background:var(--accent); color:#04111f; font-weight:600; border-radius:10px; border:0; font-size:1rem; font-family:inherit; cursor:pointer; }
+  .btn.ghost { background:transparent; color:var(--accent); border:1px solid var(--accent); margin-left:8px; }
+  .actions { display:flex; justify-content:center; flex-wrap:wrap; gap:10px; }
+  .actions .btn.ghost { margin-left:0; }
+  .note { color:var(--muted); font-size:.85rem; margin-top:10px; }
+  #summary { margin:24px 0 12px; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; }
+  .cat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .cat h3 { margin:0 0 8px; display:flex; justify-content:space-between; font-size:1rem; }
+  .count { background:var(--line); border-radius:999px; padding:0 10px; font-size:.8rem; line-height:1.6; }
+  .cat ul { margin:0; padding:0; list-style:none; max-height:180px; overflow:auto; font-size:.85rem; color:var(--muted); }
+  .cat li { padding:2px 0; word-break:break-all; }
+  footer { margin-top:40px; color:var(--muted); font-size:.85rem; text-align:center; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>🗂️ Smart File Organizer</h1>
+  <p class="sub">Pick a folder and preview how it would be organized by file type.</p>
+
+  <div class="drop" id="drop">
+    <div class="big">📁</div>
+    <div class="t">Choose a folder, or drop one here</div>
+    <div class="actions">
+      <button class="btn" id="choose" type="button">Choose folder</button>
+      <button class="btn ghost" id="demo" type="button">Try demo</button>
+    </div>
+    <input type="file" id="picker" webkitdirectory hidden>
+    <div class="note">Preview only. Everything stays in your browser; no files are uploaded or moved.</div>
+  </div>
+
+  <div id="summary"></div>
+  <div class="grid" id="results"></div>
+
+  <footer>Web preview of the <a href="https://github.com/veereshr4446/Python-Smart-File-Organizer">Python Smart File Organizer</a>. The real tool moves files with <code>--apply</code>.</footer>
+</main>
+
+<script>
+// Same categories as organizer.py
+const CATEGORIES = {
+  Images:    ["jpg","jpeg","png","gif","bmp","webp","svg"],
+  Videos:    ["mp4","mkv","mov","avi","webm"],
+  Documents: ["pdf","doc","docx","txt","ppt","pptx","xls","xlsx","csv","md"],
+  Music:     ["mp3","wav","flac","aac","m4a"],
+  Archives:  ["zip","rar","7z","tar","gz"],
+  Code:      ["py","js","ts","c","cpp","java","html","css"],
+};
+const ICONS = { Images:"🖼️", Videos:"🎬", Documents:"📄", Music:"🎵", Archives:"🗜️", Code:"💻", Others:"📦" };
+
+function categoryFor(name) {
+  const dot = name.lastIndexOf(".");
+  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  for (const [cat, exts] of Object.entries(CATEGORIES)) if (exts.includes(ext)) return cat;
+  return "Others";
+}
+
+function render(files) {
+  // Top-level files only, like the Python version ("folder/file.ext" has exactly one slash)
+  const top = files.filter(f => f.webkitRelativePath.split("/").length === 2);
+  const groups = {};
+  for (const f of top) (groups[categoryFor(f.name)] ||= []).push(f.name);
+
+  document.getElementById("summary").textContent =
+    `${top.length} file(s) would be sorted into ${Object.keys(groups).length} folder(s).`;
+
+  const results = document.getElementById("results");
+  results.innerHTML = "";
+  for (const cat of [...Object.keys(CATEGORIES), "Others"]) {
+    if (!groups[cat]) continue;
+    const box = document.createElement("div");
+    box.className = "cat";
+    const h = document.createElement("h3");
+    h.append(`${ICONS[cat]} ${cat}`);
+    const c = document.createElement("span");
+    c.className = "count"; c.textContent = groups[cat].length;
+    h.append(c);
+    const ul = document.createElement("ul");
+    for (const n of groups[cat].sort()) { const li = document.createElement("li"); li.textContent = n; ul.append(li); }
+    box.append(h, ul);
+    results.append(box);
+  }
+}
+
+const picker = document.getElementById("picker");
+picker.addEventListener("change", () => render([...picker.files]));
+document.getElementById("choose").addEventListener("click", () => picker.click());
+
+// Demo with sample file names (works on phones where folder picking isn't supported)
+document.getElementById("demo").addEventListener("click", () => {
+  const names = ["holiday.jpg","logo.png","resume.pdf","notes.txt","budget.xlsx","song.mp3","podcast.m4a",
+    "clip.mp4","project.zip","backup.tar","main.py","app.js","index.html","setup.exe","mystery.xyz"];
+  render(names.map(n => ({ name:n, webkitRelativePath:`Downloads/${n}` })));
+});
+
+// Drag & drop a folder
+const drop = document.getElementById("drop");
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", async e => {
+  e.preventDefault(); drop.classList.remove("over");
+  const entry = e.dataTransfer.items[0]?.webkitGetAsEntry?.();
+  if (!entry || !entry.isDirectory) return;
+  entry.createReader().readEntries(entries => {
+    const files = entries.filter(x => x.isFile);
+    Promise.all(files.map(x => new Promise(res => x.file(f => {
+      Object.defineProperty(f, "webkitRelativePath", { value: `${entry.name}/${f.name}` });
+      res(f);
+    })))).then(render);
+  });
+});
+</script>
+</body>
+</html>
